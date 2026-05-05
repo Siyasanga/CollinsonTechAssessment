@@ -73,11 +73,10 @@ describe('Skiing scorer', () => {
     expect(skiing.score).toBeLessThanOrEqual(10);
   });
 
-  it('scores high with deep snow, cold temps, light wind', () => {
+  it('scores high with fresh snowfall, cold temps, light wind', () => {
     const results = rankActivities(
       week({
-        snowDepthM: 1.0,
-        snowfallCm: 15,
+        snowfallCm: 12,
         maxTemp: -8,
         minTemp: -12,
         windSpeedKmh: 15,
@@ -89,15 +88,15 @@ describe('Skiing scorer', () => {
   });
 
   it('penalises slush conditions (above-zero temps + rain)', () => {
-    const noSlush = rankActivities(
-      week({ snowDepthM: 0.5, maxTemp: -5, minTemp: -10, precipitationMm: 0 })
+    const goodSnow = rankActivities(
+      week({ snowfallCm: 8, maxTemp: -5, minTemp: -10, precipitationMm: 0 })
     ).find((r) => r.activity === 'SKIING')!;
 
     const slush = rankActivities(
-      week({ snowDepthM: 0.5, maxTemp: 3, minTemp: -1, precipitationMm: 8 })
+      week({ snowfallCm: 8, maxTemp: 3, minTemp: -1, precipitationMm: 8 })
     ).find((r) => r.activity === 'SKIING')!;
 
-    expect(noSlush.score).toBeGreaterThan(slush.score);
+    expect(goodSnow.score).toBeGreaterThan(slush.score);
   });
 });
 

@@ -3,15 +3,15 @@ import { DailyWeather } from '../types/weather.types';
 const WEATHER_BASE = 'https://api.open-meteo.com/v1/forecast';
 const MARINE_BASE = 'https://marine-api.open-meteo.com/v1/marine';
 
+// Note: cloud_cover and snow_depth are only available in hourly API, not daily.
+// Using daily API to maintain 7+ day forecast horizon (hourly limited to 7 days).
 const WEATHER_DAILY_VARS = [
   'temperature_2m_max',
   'temperature_2m_min',
   'precipitation_sum',
   'snowfall_sum',
-  'snow_depth',
   'wind_speed_10m_max',
   'sunshine_duration',
-  'cloud_cover',
   'weather_code',
 ].join(',');
 
@@ -28,10 +28,8 @@ type WeatherApiResponse = {
     temperature_2m_min: number[];
     precipitation_sum: number[];
     snowfall_sum: number[];
-    snow_depth: number[];
     wind_speed_10m_max: number[];
     sunshine_duration: number[];
-    cloud_cover: number[];
     weather_code: number[];
   };
 };
@@ -82,10 +80,10 @@ export async function fetchWeatherData(
     minTemp: weatherData.daily.temperature_2m_min[i] ?? 0,
     precipitationMm: weatherData.daily.precipitation_sum[i] ?? 0,
     snowfallCm: weatherData.daily.snowfall_sum[i] ?? 0,
-    snowDepthM: weatherData.daily.snow_depth[i] ?? 0,
+    snowDepthM: 0, // Not available in daily API; use snowfall_sum as proxy
     windSpeedKmh: weatherData.daily.wind_speed_10m_max[i] ?? 0,
     sunshineSec: weatherData.daily.sunshine_duration[i] ?? 0,
-    cloudCoverPct: weatherData.daily.cloud_cover[i] ?? 0,
+    cloudCoverPct: 0, // Not available in daily API
     weatherCode: weatherData.daily.weather_code[i] ?? 0,
     waveHeightM: marineData?.daily?.wave_height_max[i] ?? null,
     swellWavePeriodSec: marineData?.daily?.swell_wave_period_max[i] ?? null,
