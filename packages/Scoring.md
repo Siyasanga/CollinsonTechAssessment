@@ -2,19 +2,20 @@
 
 Each activity is scored **0–100 per day** based on Open-Meteo weather variables. Daily scores are averaged across the 7-day forecast to produce a single week score, which determines the ranking.
 
+**API Limitation**: Open-Meteo's daily forecast endpoint does not provide `cloud_cover` or `snow_depth`. These are only available in the hourly endpoint (which is limited to 7 days). We use the daily API to maintain a 7+ day forecast window, adjusting scoring logic to work with available variables.
+
 ---
 
 ## Skiing
 
-Good skiing needs cold temps, snow on the ground, more snowfall, and manageable wind.
+Good skiing needs fresh snowfall, cold temps, manageable wind, and avoiding slush.
 
 | Signal | Variable | Weight / Logic |
 |---|---|---|
-| Snow depth | `snow_depth` | Biggest factor. No snow → very low score regardless of anything else |
-| Fresh snowfall | `snowfall_sum` | Bonus for powder |
-| Temperature | `temperature_2m_max/min` | Ideal −5°C to −15°C bell curve. Positive temps = melting → penalty |
+| Fresh snowfall | `snowfall_sum` | Primary indicator. No snowfall → very low score. Significant snowfall (5+ cm) → strong potential |
+| Temperature | `temperature_2m_max/min` | Ideal −5°C to −15°C bell curve. Positive temps without precipitation = minor penalty; positive + rain = heavy penalty |
 | Wind speed | `wind_speed_10m_max` | Moderate fine; >50 km/h → lifts close → penalty |
-| Rain + above 0°C | `precipitation_sum` + `temperature_2m_max` | Wet slushy conditions → hard penalty |
+| Slush conditions | precipitation + temp > 0°C | Rain above 0°C means melting, wet snow → hard penalty |
 
 ---
 
@@ -33,13 +34,12 @@ Good surfing needs decent waves, long swell periods, and manageable wind.
 
 ## Outdoor Sightseeing
 
-Good outdoor sightseeing needs comfortable temps, sunshine, no rain, not too windy.
+Good outdoor sightseeing needs comfortable temps, sunshine, no rain, and not too windy.
 
 | Signal | Variable | Weight / Logic |
 |---|---|---|
 | Temperature | `temperature_2m_max` | 15–25°C sweet spot. Too hot or too cold reduces score |
-| Sunshine | `sunshine_duration` | More sun = higher score |
-| Cloud cover | `cloud_cover` | Overcast reduces experience |
+| Sunshine | `sunshine_duration` | More sun = higher score (increased weight since cloud cover unavailable) |
 | Rain | `precipitation_sum` | Strong negative |
 | Wind | `wind_speed_10m_max` | Strong wind is uncomfortable → penalty |
 
@@ -56,8 +56,7 @@ Good outdoor sightseeing needs comfortable temps, sunshine, no rain, not too win
 | Thunderstorm | `weather_code` (95–99) | Bonus |
 | Extreme cold | `temperature_2m_min` | Bonus |
 | Extreme heat | `temperature_2m_max` | Bonus |
-| Heavy cloud | `cloud_cover` | Bonus |
-| Perfect outdoor day | (derived) | Slight reduction — why go inside on a beautiful day? |
+| Perfect outdoor day | (derived from rain + temp) | Slight reduction — why go inside on a beautiful day? |
 | Range | — | 30–100 |
 
 ---
@@ -86,19 +85,21 @@ Each activity also returns a `reasonSummary` string explaining the score (e.g. *
 
 ---
 
-## Open-Meteo Variables Used
+## Open-Meteo Variables Used (Daily API)
 
-| Variable | API Name | Unit |
-|---|---|---|
-| Max temperature | `temperature_2m_max` | °C |
-| Min temperature | `temperature_2m_min` | °C |
-| Precipitation | `precipitation_sum` | mm |
-| Snowfall | `snowfall_sum` | cm |
-| Snow depth | `snow_depth` | m |
-| Max wind speed | `wind_speed_10m_max` | km/h |
-| Sunshine duration | `sunshine_duration` | seconds |
-| Cloud cover | `cloud_cover` | % |
-| Weather code | `weather_code` | WMO code |
-| Wave height | `wave_height_max` | m |
-| Swell wave period | `swell_wave_period_max` | seconds |
-| Swell wave height | `swell_wave_height_max` | m |
+| Variable | API Name | Unit | Availability |
+|---|---|---|---|
+| Max temperature | `temperature_2m_max` | °C | Global |
+| Min temperature | `temperature_2m_min` | °C | Global |
+| Precipitation | `precipitation_sum` | mm | Global |
+| Snowfall | `snowfall_sum` | cm | Global |
+| Max wind speed | `wind_speed_10m_max` | km/h | Global |
+| Sunshine duration | `sunshine_duration` | seconds | Global |
+| Weather code | `weather_code` | WMO code | Global |
+| Wave height | `wave_height_max` (Marine) | m | Coastal regions only |
+| Swell wave period | `swell_wave_period_max` (Marine) | seconds | Coastal regions only |
+| Swell wave height | `swell_wave_height_max` (Marine) | m | Coastal regions only |
+
+### Not available in daily API (hourly-only)
+- `cloud_cover` — would improve outdoor/indoor scoring but requires hourly API (7-day limit)
+- `snow_depth` — regional availability; we use `snowfall_sum` as proxy instead

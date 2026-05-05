@@ -113,8 +113,8 @@ CollinsonTechAssessment/
 
 - **No auth on Open-Meteo** — both APIs are free and open. No API key management needed.
 - **Marine API failure is non-fatal** — landlocked cities get `null` wave data; surfing score is 0 with an explanatory message.
-- **Daily forecast (not hourly)** — 7-day daily forecast is ideal for activity planning ("Is Saturday good for skiing?"). Hourly would 24× the data and complexity for negligible UX gain. Daily goes back 7–16 days; hourly only 7 days.
-- **Open-Meteo variable availability** — `cloud_cover` and `snowfall_sum` are available globally. `snow_depth` is regional (northern hemisphere, mountainous areas); tropical/subtropical regions return 0, which gracefully degrades skiing scores.
+- **Daily API (not hourly)** — Open-Meteo's daily endpoint provides 7–16 day forecasts vs hourly's 7-day limit. Trade-off: `cloud_cover` and `snow_depth` are only in hourly API. We accept this limitation for the longer forecast window.
+- **Scoring adapted for daily API** — Use `snowfall_sum` as skiing proxy instead of `snow_depth`; increased `sunshine_duration` weight for outdoor sightseeing without `cloud_cover`.
 - **Strategy pattern for scorers** — adding a new activity (e.g. Cycling) requires only a new `ActivityScorer` object pushed into the `SCORERS` array.
 - **Node ≥ 18 required** — using native `fetch` to avoid an extra dependency. Worth documenting for deployment environments.
 - **Apollo Server with Express** — chosen over standalone to allow easy middleware extension (auth, rate limiting) in a real project.
