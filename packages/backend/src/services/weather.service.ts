@@ -54,33 +54,25 @@ export async function fetchWeatherData(
 ): Promise<DailyWeather[]> {
   const weatherUrl =
     `${WEATHER_BASE}?latitude=${latitude}&longitude=${longitude}` +
-    `&daily=${WEATHER_DAILY_VARS}&timezone=${encodeURIComponent(timezone)}&forecast_days=7`;
+    `&daily=${encodeURIComponent(WEATHER_DAILY_VARS)}&timezone=${encodeURIComponent(timezone)}&forecast_days=7`;
 
   const marineUrl =
     `${MARINE_BASE}?latitude=${latitude}&longitude=${longitude}` +
     `&daily=${MARINE_DAILY_VARS}&timezone=${encodeURIComponent(timezone)}&forecast_days=7`;
 
   // Fire both requests in parallel; marine failure is non-fatal
-  const [weatherResponse, marineResponse] = await Promise.all([
-    fetch(weatherUrl),
-    fetch(marineUrl).catch(() => null),
+  const [weatherData, marineData] = await Promise.all([
+    fetch(weatherUrl)
+      .then((res) => res.json())
+      .then((data) => data as WeatherApiResponse),
+    fetch(marineUrl)
+      .then((res) => res.json())
+      .catch(() => null)
+      .then((data) => {
+        // Open-Meteo returns { error: true } for locations with no marine coverage
+        return data?.error ? null : (data as MarineApiResponse | null);
+      }),
   ]);
-
-  if (!weatherResponse.ok) {
-    throw new Error(
-      `Weather API error: ${weatherResponse.status} ${weatherResponse.statusText}`
-    );
-  }
-
-  const weatherData = (await weatherResponse.json()) as WeatherApiResponse;
-
-  // Marine data is optional — landlocked cities return error or empty results
-  let marineData: MarineApiResponse | null = null;
-  if (marineResponse?.ok) {
-    const parsed = (await marineResponse.json()) as MarineApiResponse;
-    // Open-Meteo returns { error: true } for locations with no marine coverage
-    marineData = parsed.error ? null : parsed;
-  }
 
   const days = weatherData.daily.time;
 
